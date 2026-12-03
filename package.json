@@ -1,0 +1,10 @@
+{
+  "name": "hot-dog-bounce-escape",
+  "private": true,
+  "description": "A wobbly hot dog trampoline-park escape game with math doors. No build step: open index.html through any static server.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "serve": "python3 -m http.server 8000"
+  }
+}
