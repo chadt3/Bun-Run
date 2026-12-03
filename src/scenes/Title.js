@@ -5,7 +5,8 @@ import { store, state } from '../state.js';
 import { createHotDogView, TEXT, drawTrophy, shade } from '../art.js';
 import { unlockAudio, sfx } from '../audio.js';
 import { speak, unlockSpeech } from '../speech.js';
-import { requestPersistentStorage } from '../save.js';
+import { requestPersistentStorage, wornToppings, toppingOwned } from '../save.js';
+import { TOPPINGS } from '../config.js';
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -53,8 +54,7 @@ export class TitleScene extends Phaser.Scene {
     g.fillRoundedRect(-170, -205, 340, 40, 20);
     card.add(g);
 
-    const ketchupOn = p.toppings.ketchup.owned && p.toppings.ketchup.on;
-    const dog = createHotDogView(this, 0, 60, { scale: prof.scale * 1.5, ketchup: ketchupOn });
+    const dog = createHotDogView(this, 0, 60, { scale: prof.scale * 1.5, toppings: wornToppings(p) });
     card.add(dog.root);
     this.tweens.add({ targets: dog.body, scaleY: 0.9, scaleX: 1.08, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: id === 'big' ? 200 : 0 });
 
@@ -81,30 +81,25 @@ export class TitleScene extends Phaser.Scene {
       this.scene.start('Map');
     });
 
-    // Ketchup on/off (only once you've won it).
-    if (p.toppings.ketchup.owned) {
+    // The Topping Closet (once you've won a topping).
+    if (TOPPINGS.some((t) => toppingOwned(p, t.id))) {
       const kb = this.add.container(150, -160);
-      const kc = this.add.circle(0, 0, 38, 0xffffff, 0.9).setStrokeStyle(4, 0xc0141c);
+      const kc = this.add.circle(0, 0, 40, 0xffffff, 0.9).setStrokeStyle(4, 0xc0141c);
       const bottle = this.add.graphics();
-      const drawBottle = () => {
-        bottle.clear();
-        bottle.fillStyle(0xc0141c, p.toppings.ketchup.on ? 1 : 0.3);
-        bottle.fillRoundedRect(-13, -12, 26, 34, 8);
-        bottle.fillRect(-5, -24, 10, 14);
-        bottle.fillStyle(0xffffff, 0.9);
-        bottle.fillRoundedRect(-8, -2, 16, 10, 3);
-      };
-      drawBottle();
+      bottle.fillStyle(0xc0141c, 1);
+      bottle.fillRoundedRect(-24, -12, 22, 32, 7);
+      bottle.fillRect(-18, -22, 10, 12);
+      bottle.fillStyle(0xffd23f, 1);
+      bottle.fillRoundedRect(4, -12, 22, 32, 7);
+      bottle.fillRect(10, -22, 10, 12);
       kb.add([kc, bottle]);
       card.add(kb);
+      this.tweens.add({ targets: kb, angle: { from: -6, to: 6 }, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       kc.setInteractive({ useHandCursor: true }).on('pointerup', (ptr, lx, ly, ev) => {
         ev?.stopPropagation?.();
         unlockAudio();
-        p.toppings.ketchup.on = !p.toppings.ketchup.on;
-        store.save();
-        dog.setKetchup(p.toppings.ketchup.on);
-        drawBottle();
         sfx.splat();
+        this.scene.start('Toppings', { profileId: id });
       });
     }
   }

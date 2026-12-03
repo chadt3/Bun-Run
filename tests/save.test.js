@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { migrate, defaultSave, createStore, SAVE_KEY, SAVE_VERSION } from '../src/save.js';
-import { ROOM_ORDER } from '../src/config.js';
+import { migrate, defaultSave, createStore, toppingOwned, wornToppings, SAVE_KEY, SAVE_VERSION } from '../src/save.js';
+import { ROOM_ORDER, TOPPINGS } from '../src/config.js';
 
 function fakeStorage(initial = {}) {
   const m = new Map(Object.entries(initial));
@@ -25,7 +25,9 @@ test('a partial save is filled in and keeps what it had', () => {
   assert.deepEqual(s.profiles.big.rooms.lobby.doorsOpen, []);
   for (const id of ROOM_ORDER) assert.ok(s.profiles.big.rooms[id]);
   assert.equal(s.profiles.little.speed, 0);
-  assert.equal(s.profiles.big.toppings.ketchup.owned, false);
+  assert.equal(toppingOwned(s.profiles.big, 'ketchup'), true); // lobby done => ketchup won
+  assert.equal(toppingOwned(s.profiles.little, 'ketchup'), false);
+  for (const t of TOPPINGS) assert.equal(s.profiles.big.toppings[t.id].on, true);
 });
 
 test('bad values are clamped into range', () => {
@@ -50,12 +52,13 @@ test('store saves and loads round trip', () => {
   a.load();
   a.profile('little').speed = 12;
   a.profile('little').rooms.lobby.done = true;
-  a.profile('little').toppings.ketchup.owned = true;
+  a.profile('little').toppings.mustard.on = false;
   assert.ok(a.save());
   const b = createStore(storage);
   b.load();
   assert.equal(b.profile('little').speed, 12);
-  assert.equal(b.profile('little').toppings.ketchup.owned, true);
+  assert.equal(toppingOwned(b.profile('little'), 'ketchup'), true);
+  assert.equal(b.profile('little').toppings.mustard.on, false);
   assert.equal(b.isRoomUnlocked('little', 'dino'), true);
   assert.equal(b.isRoomUnlocked('little', 'ballpit'), false);
   assert.equal(b.isRoomUnlocked('big', 'dino'), false);
@@ -87,4 +90,31 @@ test('store still works when storage throws (e.g. private mode)', () => {
   st.profile('big').speed = 5;
   assert.equal(st.save(), false);
   assert.equal(st.profile('big').speed, 5);
+});
+
+test('toppings are won by finishing their room, and can be switched off', () => {
+  const s = migrate({ profiles: { little: { rooms: { lobby: { done: true }, dodgeball: { done: true } }, toppings: { mustard: { on: false } } } } });
+  const p = s.profiles.little;
+  assert.equal(toppingOwned(p, 'ketchup'), true);
+  assert.equal(toppingOwned(p, 'mustard'), true);
+  assert.equal(toppingOwned(p, 'pickle'), false);
+  const worn = wornToppings(p);
+  assert.equal(worn.ketchup, true);
+  assert.equal(worn.mustard, false);
+  assert.equal(worn.pickle, false);
+});
+
+test('a version-1 save from before the new rooms still loads', () => {
+  const old = {
+    v: 1,
+    profiles: {
+      little: { speed: 61, rooms: { lobby: { done: true, star: true }, dodgeball: { done: true } }, toppings: { ketchup: { owned: true, on: false } } },
+    },
+  };
+  const p = migrate(JSON.stringify(old)).profiles.little;
+  assert.equal(p.speed, 61);
+  assert.equal(p.rooms.lobby.star, true);
+  assert.equal(p.rooms.finale.done, false);
+  assert.equal(p.toppings.ketchup.on, false);
+  assert.equal(toppingOwned(p, 'mustard'), true);
 });

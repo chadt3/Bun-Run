@@ -30,6 +30,7 @@ export const CFG = {
     bouncePerSpeed: 3,
     comboStep: 110, // each bounce in a row goes a bit higher
     maxBounce: 1650,
+    bossMaxBounce: 2250, // the finale's Boss Trampoline
   },
 
   // Minimum Bounce Power to get through each room's exit gate.
@@ -39,6 +40,20 @@ export const CFG = {
     ballpit: 30,
     bigtramp: 45,
     dodgeball: 60,
+    tower: 65,
+    zipline: 70,
+    cannon: 75,
+    wipeout: 80,
+    balloons: 85,
+    slide: 90,
+    castle: 95,
+    finale: 100, // the roof only bursts open at full Bounce Power
+  },
+
+  // "Big" gets slightly harder rooms; "Little" gets more time.
+  difficulty: {
+    little: { balloonPopMs: 2600, wipeoutSpin: 0.8, castleStompMs: 6500 },
+    big: { balloonPopMs: 1600, wipeoutSpin: 1.0, castleStompMs: 4500 },
   },
 
   // Adaptive math difficulty.
@@ -62,7 +77,32 @@ export const CFG = {
   font: '"Arial Rounded MT Bold", "Nunito", "Trebuchet MS", "Helvetica Neue", Arial, sans-serif',
 };
 
-export const ROOM_ORDER = ['lobby', 'dino', 'ballpit', 'bigtramp', 'dodgeball'];
+export const ROOM_ORDER = [
+  'lobby',
+  'dino',
+  'ballpit',
+  'bigtramp',
+  'dodgeball',
+  'tower',
+  'zipline',
+  'cannon',
+  'wipeout',
+  'balloons',
+  'slide',
+  'castle',
+  'finale',
+];
+
+/** Toppings are the hot dog's outfits. Each one is won by finishing a room. */
+export const TOPPINGS = [
+  { id: 'ketchup', name: 'Ketchup', room: 'lobby' },
+  { id: 'mustard', name: 'Mustard', room: 'dodgeball' },
+  { id: 'relish', name: 'Relish', room: 'zipline' },
+  { id: 'onions', name: 'Onions', room: 'wipeout' },
+  { id: 'sprinkles', name: 'Sprinkles', room: 'slide' },
+  { id: 'pickle', name: 'Pickle Hat', room: 'castle' },
+  { id: 'golden', name: 'Golden Trail', room: 'finale' },
+];
 
 export const PROFILES = {
   little: { id: 'little', name: 'Little', scale: 0.9, color: 0x6ad1ff },

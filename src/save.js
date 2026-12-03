@@ -1,6 +1,6 @@
 // Progress is saved per profile in localStorage (on the phone).
 // Everything is wrapped so a broken or missing save never stops the game.
-import { CFG, ROOM_ORDER } from './config.js';
+import { CFG, ROOM_ORDER, TOPPINGS } from './config.js';
 import { maxLevelFor } from './math/adaptive.js';
 
 export const SAVE_KEY = 'hotdog-bounce-escape';
@@ -17,8 +17,21 @@ export function defaultProfile() {
     speed: 0,
     math: { level: 1, streak: 0, misses: 0 },
     rooms,
-    toppings: { ketchup: { owned: false, on: true } },
+    // Toppings are owned once their room is done (see toppingOwned); this only stores on/off.
+    toppings: Object.fromEntries(TOPPINGS.map((t) => [t.id, { on: true }])),
   };
+}
+
+export function toppingOwned(profile, id) {
+  const t = TOPPINGS.find((tt) => tt.id === id);
+  return !!(t && profile.rooms[t.room] && profile.rooms[t.room].done);
+}
+
+/** The toppings the hot dog is wearing right now: { ketchup: true, ... } */
+export function wornToppings(profile) {
+  const out = {};
+  for (const t of TOPPINGS) out[t.id] = toppingOwned(profile, t.id) && profile.toppings[t.id].on;
+  return out;
 }
 
 export function defaultSave() {
@@ -43,10 +56,9 @@ function cleanProfile(raw, profileId) {
     p.rooms[id].star = bool(r.star, false);
     p.rooms[id].doorsOpen = Array.isArray(r.doorsOpen) ? r.doorsOpen.filter((d) => typeof d === 'string') : [];
   }
-  const k = raw.toppings && raw.toppings.ketchup;
-  if (k) {
-    p.toppings.ketchup.owned = bool(k.owned, false);
-    p.toppings.ketchup.on = bool(k.on, true);
+  for (const t of TOPPINGS) {
+    const tr = raw.toppings && raw.toppings[t.id];
+    if (tr && typeof tr === 'object') p.toppings[t.id].on = bool(tr.on, true);
   }
   return p;
 }

@@ -4,7 +4,7 @@ A silly, wobbly escape game for the browser. A floppy hot dog bounces through a 
 
 It's built for an **iPhone held sideways** and has big on-screen buttons. It also works on a computer with a keyboard.
 
-## Version 1 includes
+## What's in the game
 
 - **Two players:**
   - **Little:** counting, adding within 10, biggest and smallest.
@@ -15,13 +15,24 @@ It's built for an **iPhone held sideways** and has big on-screen buttons. It als
   - Questions get a little harder after 3 first-try answers in a row, and a little easier after 2 missed questions in a row.
 - **Bounce Power ⚡:** walking adds a little and every trampoline bounce adds more. It never goes down.
   - Each room's exit gate needs a minimum amount, shown on the gate and as a green mark on the meter.
-- **5 rooms:**
+- **13 rooms (World 1):**
   1. The Lobby
   2. Dinosaur Block Maze (push the block)
   3. The Ball Pit (tap jump to swim, and look for a secret star)
   4. Giant Trampoline (bounces in a row go higher)
   5. Dodgeball Room (✋ grab and throw at 3 targets)
-- **Rewards:** a trophy for every room, and a bonus ⭐ for a room with no wrong answers. Finishing the Lobby unlocks the **ketchup** topping, which you can switch on or off with the bottle on the player card.
+  6. Wobbly Tower (hold ⬆ to climb the nets, cross the wobbly bridges)
+  7. Zip Line (✋ grab the handle, let go with ✋ or ⬆; holding on to the end is always safe)
+  8. Foam Cannon (walk into the cannon, tap ⬆ to blast off; aim well for the star)
+  9. Wipeout Sweeper (jump over the spinning foam arms)
+  10. Balloon Bounce (hop across before the balloons pop)
+  11. Super Slide (tap ⬆ while sliding to hop for stars)
+  12. Bouncy Castle Boss (jump the stomp waves; answer its 3 question boxes to let the air out)
+  13. The Great Escape (bounce on the Boss Trampoline with ⚡100 to burst through the roof)
+- **No tears:** falling into the foam lava or a foam pit is a funny splat, then you're back at the last checkpoint with nothing lost. Getting hit by a sweeper or a stomp wave is just a boing.
+- **Little and Big rooms:** Big's balloons pop sooner, its sweepers spin faster and its castle stomps more often.
+- **Rewards:** a trophy for every room, and a bonus ⭐ for a room with no wrong answers.
+- **Topping Closet:** some rooms win a topping: Ketchup (1), Mustard (5), Relish (7), Onions (9), Sprinkles (11), a Pickle Hat (12) and the Golden Trail (13). Tap the bottles on the player card to open the closet and switch each one on or off.
 
 ## Play it on the iPhone
 
@@ -39,7 +50,8 @@ Sound effects follow the ring/silent switch. The read-aloud voice still talks wh
 |---|---|---|
 | Move | ◀ ▶ (hold, or slide your finger between them) | Arrow keys / A D |
 | Jump / swim | big ⬆ | Space / W / ↑ |
-| Grab / throw (dodgeball room) | ✋ | E |
+| Climb a net | hold ⬆ | hold Space / W / ↑ |
+| Grab / throw / let go (dodgeball, zip line) | ✋ | E |
 | Answer a math door | tap a button | 1 / 2 / 3 |
 | Leave a math door | small ✖ | Esc |
 
@@ -84,6 +96,8 @@ After changing the game, the Home Screen app picks up the new version the *secon
   - Each room's gate minimum (`CFG.gates`).
   - Run and jump speeds.
   - How quickly the math gets harder or easier.
+  - How hard Little's and Big's rooms are (`CFG.difficulty`).
+  - Which room wins which topping (`TOPPINGS`).
 - **Player names:** they're in `PROFILES` in `src/config.js`.
 - **Room layouts:** they're plain data files in `src/rooms/`. Each one lists:
   - Platforms (`blocks`)
@@ -91,6 +105,7 @@ After changing the game, the Home Screen app picks up the new version the *secon
   - Math doors
   - The Bounce Power gate
   - The exit
+  - Each room's own toys (nets, zip lines, cannon, sweepers, balloons, slide, castle). The code for those is in `src/objects/`.
 - **Math questions:** they live in `src/math/`. Those files don't use Phaser, so they can be tested in Node.
 
 ## How it's built
