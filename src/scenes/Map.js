@@ -1,0 +1,162 @@
+// Room picker: 5 big bubbles. 🏆 = finished, ⭐ = no wrong answers, 🔒 = not yet.
+import { ROOM_ORDER, PROFILES } from '../config.js';
+import { ROOMS } from '../rooms/index.js';
+import { store, state, profile } from '../state.js';
+import { TEXT, drawTrophy, drawStar, drawDino, shade, createHotDogView } from '../art.js';
+import { sfx, unlockAudio } from '../audio.js';
+import { speak } from '../speech.js';
+
+function spots(W) {
+  const m = 190;
+  const step = (W - 2 * m - 60) / 4;
+  return [0, 1, 2, 3, 4].map((i) => ({ x: m + i * step, y: i % 2 ? 300 : 470 }));
+}
+
+export class MapScene extends Phaser.Scene {
+  constructor() {
+    super('Map');
+  }
+
+  create() {
+    this.cameras.main.setBackgroundColor(0x4b3a9e);
+    const p = profile();
+    const W = this.scale.width;
+    const SPOTS = spots(W);
+
+    // dotted path between rooms
+    const path = this.add.graphics();
+    for (let i = 0; i < SPOTS.length - 1; i++) {
+      const a = SPOTS[i];
+      const b = SPOTS[i + 1];
+      for (let t = 0.15; t < 0.9; t += 0.1) {
+        path.fillStyle(0xffffff, 0.35);
+        path.fillCircle(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 7);
+      }
+    }
+    // the roof you're escaping through
+    const roof = this.add.graphics();
+    roof.fillStyle(0x2a1f4a, 0.6);
+    roof.fillTriangle(W - 130, 230, W - 40, 120, W, 230);
+    this.add.text(W - 50, 160, '☀', TEXT(56, '#ffe14d', { strokeThickness: 0 })).setOrigin(0.5);
+
+    const firstOpen = ROOM_ORDER.find((id) => !p.rooms[id].done && store.isRoomUnlocked(state.profileId, id));
+
+    ROOM_ORDER.forEach((id, i) => this.makeBubble(id, i, SPOTS[i], id === firstOpen));
+
+    // back to profiles
+    const back = this.add.container(70, 70);
+    const bb = this.add.circle(0, 0, 44, 0x2a1f4a, 0.75).setStrokeStyle(4, 0xffffff, 0.8);
+    const arrow = this.add.graphics();
+    arrow.fillStyle(0xffffff, 1);
+    arrow.fillTriangle(-24, 0, 6, -24, 6, 24);
+    arrow.fillRect(4, -8, 20, 16);
+    back.add([bb, arrow]);
+    bb.setInteractive({ useHandCursor: true }).on('pointerup', () => this.scene.start('Title'));
+
+    // who's playing + Bounce Power
+    const prof = PROFILES[state.profileId];
+    const who = createHotDogView(this, 175, 112, { scale: 0.6, ketchup: p.toppings.ketchup.owned && p.toppings.ketchup.on });
+    this.tweens.add({ targets: who.body, angle: { from: -8, to: 8 }, duration: 400, yoyo: true, repeat: -1 });
+    this.add.text(215, 70, prof.name, TEXT(46)).setOrigin(0, 0.5);
+    this.add.text(W - 280, 70, `⚡${Math.round(p.speed)}`, TEXT(52, '#ffe14d')).setOrigin(0.5);
+  }
+
+  makeBubble(id, i, pos, isNext) {
+    const p = profile();
+    const rs = p.rooms[id];
+    const unlocked = store.isRoomUnlocked(state.profileId, id);
+    const def = ROOMS[id];
+    const c = this.add.container(pos.x, pos.y);
+    const g = this.add.graphics();
+    const col = unlocked ? def.theme.wall : 0x777799;
+    g.fillStyle(shade(col, -30), 1);
+    g.fillCircle(0, 8, 100);
+    g.fillStyle(col, 1);
+    g.fillCircle(0, 0, 100);
+    g.fillStyle(0xffffff, 0.2);
+    g.fillEllipse(-30, -55, 80, 36);
+    c.add(g);
+    c.add(this.drawRoomIcon(id, unlocked));
+    c.add(this.add.text(0, 70, String(i + 1), TEXT(48)).setOrigin(0.5));
+
+    if (rs.done) {
+      const t = this.add.graphics();
+      drawTrophy(t, 75, -70, 0.35);
+      c.add(t);
+    }
+    if (rs.star) {
+      const s = this.add.graphics();
+      drawStar(s, -78, -70, 26);
+      c.add(s);
+    }
+    if (!unlocked) {
+      const lock = this.add.graphics();
+      lock.fillStyle(0xffffff, 0.95);
+      lock.fillRoundedRect(-34, -14, 68, 56, 10);
+      lock.lineStyle(12, 0xffffff, 0.95);
+      lock.beginPath();
+      lock.arc(0, -16, 22, Math.PI, 0);
+      lock.strokePath();
+      lock.fillStyle(0x777799, 1);
+      lock.fillCircle(0, 12, 8);
+      c.add(lock);
+    }
+    if (isNext) {
+      this.tweens.add({ targets: c, scale: 1.08, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    }
+
+    const hit = this.add.circle(0, 0, 100, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
+    c.add(hit);
+    hit.on('pointerup', () => {
+      unlockAudio();
+      if (!unlocked) {
+        sfx.oops();
+        speak('Finish the other rooms first!');
+        this.tweens.add({ targets: c, angle: { from: -8, to: 8 }, duration: 70, yoyo: true, repeat: 3, onComplete: () => c.setAngle(0) });
+        return;
+      }
+      sfx.boing();
+      this.scene.start('Room', { roomId: id });
+    });
+  }
+
+  drawRoomIcon(id, unlocked) {
+    const g = this.add.graphics();
+    g.setAlpha(unlocked ? 1 : 0.35);
+    if (id === 'lobby') {
+      g.fillStyle(0x222244, 1);
+      g.fillRoundedRect(-50, -10, 100, 12, 6);
+      g.fillRect(-40, 0, 8, 26);
+      g.fillRect(32, 0, 8, 26);
+      g.fillStyle(0xffd23f, 1);
+      g.fillCircle(0, -40, 16);
+    } else if (id === 'dino') {
+      drawDino(g, -20, -6, 60, 34, 0x5fe08a, 1);
+      g.setScale(0.72);
+    } else if (id === 'ballpit') {
+      const cols = [0xff5d73, 0xffd23f, 0x3ec1ff, 0x5fe08a, 0xb47cff];
+      for (let r = 0; r < 3; r++)
+        for (let k = 0; k < 4 - (r % 2); k++) {
+          g.fillStyle(cols[(r + k) % 5], 1);
+          g.fillCircle(-36 + k * 24 + (r % 2) * 12, 10 - r * 20, 12);
+        }
+    } else if (id === 'bigtramp') {
+      g.fillStyle(0x222244, 1);
+      g.fillRoundedRect(-60, 10, 120, 12, 6);
+      g.fillStyle(0xffffff, 0.9);
+      for (let k = 0; k < 4; k++) g.fillCircle(-30 + k * 20, -10 - k * 14, 6);
+      g.fillStyle(0xffd23f, 1);
+      g.fillCircle(40, -55, 14);
+    } else if (id === 'dodgeball') {
+      g.fillStyle(0xe8414b, 1);
+      g.fillCircle(-18, -10, 30);
+      g.fillStyle(0xffffff, 1);
+      g.fillCircle(30, -20, 22);
+      g.fillStyle(0xe8414b, 1);
+      g.fillCircle(30, -20, 14);
+      g.fillStyle(0xffffff, 1);
+      g.fillCircle(30, -20, 6);
+    }
+    return g;
+  }
+}
