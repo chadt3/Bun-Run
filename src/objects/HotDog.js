@@ -27,15 +27,15 @@ class Spring {
 }
 
 export class HotDog {
-  constructor(scene, x, y, { scale = 1, ketchup = false } = {}) {
+  constructor(scene, x, y, { scale = 1, toppings = {} } = {}) {
     this.scene = scene;
     this.zone = scene.add.zone(x, y, BODY_W, BODY_H);
     scene.physics.add.existing(this.zone);
     this.body = this.zone.body;
     this.body.setCollideWorldBounds(true);
-    this.body.setMaxVelocity(900, 1700);
+    this.body.setMaxVelocity(1000, 2300);
 
-    this.view = createHotDogView(scene, x, y + BODY_H / 2, { scale, ketchup });
+    this.view = createHotDogView(scene, x, y + BODY_H / 2, { scale, toppings });
     this.view.root.setDepth(25); // in front of ball-pit balls so you can always see yourself
 
     this.squash = new Spring(420, 13);
@@ -66,8 +66,30 @@ export class HotDog {
     return this.body.blocked.down || this.body.touching.down;
   }
 
-  setKetchup(on) {
-    this.view.setKetchup(on);
+  setToppings(t) {
+    this.view.setToppings(t);
+  }
+
+  /** Something (zip line, slide, cannon) is carrying the hot dog: physics off. */
+  hold() {
+    this.body.enable = false;
+    this.held = true;
+  }
+
+  /** Move while held. vx/vy are only used to make the wobble look right. */
+  placeAt(x, y, vx = 0, vy = 0) {
+    this.zone.setPosition(x, y);
+    this.body.velocity.set(vx, vy);
+  }
+
+  /** Let go: physics back on, flying off with this velocity. */
+  release(vx, vy) {
+    this.held = false;
+    this.body.enable = true;
+    this.body.reset(this.zone.x, this.zone.y);
+    this.body.setVelocity(vx, vy);
+    this.jumpCut = true;
+    this.lastGroundTime = -1e9;
   }
 
   /** Big bouncy launch (trampoline). */
@@ -106,7 +128,7 @@ export class HotDog {
 
     // --- run ---
     let run = runSpeedFor(speed);
-    if (this.swimming) run *= 0.6;
+    if (this.swimming || env.climbing) run *= 0.6;
     const dir = (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
     if (dir !== 0) this.facing = dir;
     if (now > this.knockUntil) {
@@ -118,7 +140,14 @@ export class HotDog {
 
     // --- jump / swim ---
     let jumped = false;
-    if (this.swimming) {
+    body.setAllowGravity(!env.climbing);
+    if (env.climbing) {
+      // On a net: hold jump to climb up, let go to slide slowly down.
+      body.setGravityY(0);
+      body.setVelocityY(controls.jump ? -300 : 90);
+      this.jumpCut = true;
+      if (controls.jump) this.walkPhase += dt * 12;
+    } else if (this.swimming) {
       body.setGravityY(-CFG.gravity * 0.75);
       if (body.velocity.y > 260) body.setVelocityY(260);
       if (controls.jumpPressed) {

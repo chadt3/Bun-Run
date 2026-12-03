@@ -2,7 +2,7 @@
 // Strategy: answer from the cache straight away, and refresh the cache in the background,
 // so a new version shows up the next time the game is opened.
 // If you add a file to the game, add it to FILES below (a test checks src/ files are listed).
-const CACHE = 'hotdog-bounce-v1';
+const CACHE = 'hotdog-bounce-v2';
 
 const FILES = [
   './',
@@ -24,13 +24,31 @@ const FILES = [
   'src/objects/Gates.js',
   'src/objects/HotDog.js',
   'src/objects/Trampoline.js',
+  'src/objects/balloons.js',
+  'src/objects/cannon.js',
+  'src/objects/castle.js',
+  'src/objects/common.js',
+  'src/objects/finale.js',
+  'src/objects/index.js',
+  'src/objects/slide.js',
   'src/objects/specials.js',
+  'src/objects/tower.js',
+  'src/objects/wipeout.js',
+  'src/objects/zipline.js',
+  'src/rooms/balloons.js',
   'src/rooms/ballpit.js',
   'src/rooms/bigtramp.js',
+  'src/rooms/cannon.js',
+  'src/rooms/castle.js',
   'src/rooms/dino.js',
   'src/rooms/dodgeball.js',
+  'src/rooms/finale.js',
   'src/rooms/index.js',
   'src/rooms/lobby.js',
+  'src/rooms/slide.js',
+  'src/rooms/tower.js',
+  'src/rooms/wipeout.js',
+  'src/rooms/zipline.js',
   'src/save.js',
   'src/scenes/Boot.js',
   'src/scenes/Map.js',
@@ -38,6 +56,7 @@ const FILES = [
   'src/scenes/Reward.js',
   'src/scenes/Room.js',
   'src/scenes/Title.js',
+  'src/scenes/Toppings.js',
   'src/scenes/UI.js',
   'src/speech.js',
   'src/state.js',

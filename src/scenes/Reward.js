@@ -1,7 +1,8 @@
 // After each room: a trophy, maybe a bonus star, maybe a new topping. Then on to the next room.
-import { PROFILES } from '../config.js';
+import { PROFILES, TOPPINGS } from '../config.js';
 import { ROOMS } from '../rooms/index.js';
 import { state, profile } from '../state.js';
+import { wornToppings } from '../save.js';
 import { TEXT, drawTrophy, drawStar, createHotDogView } from '../art.js';
 import { sfx } from '../audio.js';
 import { speak } from '../speech.js';
@@ -16,7 +17,7 @@ export class RewardScene extends Phaser.Scene {
   }
 
   create() {
-    const { roomId, star, newKetchup, nextRoomId } = this.data_;
+    const { roomId, star, newTopping, nextRoomId } = this.data_;
     const p = profile();
     this.cameras.main.setBackgroundColor(0x6a4bc4);
     const W = this.scale.width;
@@ -32,7 +33,7 @@ export class RewardScene extends Phaser.Scene {
     }
     this.tweens.add({ targets: rays, angle: 360, duration: 20000, repeat: -1 });
 
-    this.add.text(cx, 70, ROOMS[roomId].name, TEXT(54)).setOrigin(0.5);
+    const roomName = this.add.text(cx, 70, ROOMS[roomId].name, TEXT(54)).setOrigin(0.5);
 
     const trophy = this.add.graphics({ x: cx, y: 300 });
     drawTrophy(trophy, 0, 0, 1.6);
@@ -47,20 +48,29 @@ export class RewardScene extends Phaser.Scene {
     }
 
     const prof = PROFILES[state.profileId];
-    const ketchup = p.toppings.ketchup.owned && p.toppings.ketchup.on;
-    const dog = createHotDogView(this, cx - 280, 470, { scale: prof.scale * 1.6, ketchup });
+    const dog = createHotDogView(this, cx - 280, 470, { scale: prof.scale * 1.6, toppings: wornToppings(p) });
     this.tweens.add({ targets: dog.root, y: 400, duration: 380, yoyo: true, repeat: -1, ease: 'Quad.out' });
     this.tweens.add({ targets: dog.body, angle: { from: -10, to: 10 }, duration: 380, yoyo: true, repeat: -1 });
 
     let words = 'You escaped! You won a trophy!';
     if (star) words += ' And a bonus star!';
-    if (newKetchup) {
-      words += ' And you unlocked ketchup for your hot dog!';
-      const k = this.add.text(cx - 280, 560, 'Ketchup!', TEXT(52, '#ff5d5d')).setOrigin(0.5).setScale(0);
+    const won = newTopping && TOPPINGS.find((t) => t.id === newTopping);
+    if (won) {
+      words += ` And you won ${won.name} for your hot dog!`;
+      const k = this.add.text(cx - 280, 560, `${won.name}!`, TEXT(52, '#ffe14d')).setOrigin(0.5).setScale(0);
       this.tweens.add({ targets: k, scale: 1, delay: 900, duration: 500, ease: 'Back.out' });
       this.time.delayedCall(900, () => sfx.splat());
     }
-    if (!nextRoomId) words = 'You did it! You finished every room! More rooms are coming soon!';
+    if (!nextRoomId) {
+      // The very end: out through the roof!
+      words = 'You did it! You bounced out through the roof! You escaped the trampoline park!';
+      roomName.setVisible(false);
+      const end = this.add.text(cx, 80, 'YOU ESCAPED!', TEXT(80, '#ffe14d')).setOrigin(0.5).setScale(0).setDepth(5);
+      this.tweens.add({ targets: end, scale: 1, delay: 300, duration: 700, ease: 'Back.out' });
+      this.tweens.add({ targets: end, angle: { from: -4, to: 4 }, delay: 1000, duration: 500, yoyo: true, repeat: -1 });
+      const sun = this.add.text(cx + 330, 420, '☀️', TEXT(110)).setOrigin(0.5);
+      this.tweens.add({ targets: sun, angle: 360, duration: 8000, repeat: -1 });
+    }
     sfx.cheer();
     this.time.delayedCall(400, () => speak(words));
 

@@ -4,12 +4,13 @@ import { CFG } from '../config.js';
 import { shade, TEXT } from '../art.js';
 
 export class Trampoline {
-  constructor(scene, x, groundY, w = 220, { giant = false, color = 0x3ec1ff } = {}) {
+  constructor(scene, x, groundY, w = 220, { giant = false, boss = false, color = 0x3ec1ff } = {}) {
     this.scene = scene;
     this.x = x;
     this.w = w;
-    this.giant = giant;
-    const legH = giant ? 70 : 46;
+    this.giant = giant || boss;
+    this.boss = boss;
+    const legH = boss ? 90 : giant ? 70 : 46;
     this.top = groundY - legH;
     this.combo = 0;
 
@@ -66,9 +67,11 @@ export class Trampoline {
     const t = CFG.trampoline;
     this.combo = Math.min(this.combo + 1, 12);
     const giantBoost = this.giant ? 1 : 0.85;
-    let v = (t.baseBounce + speed * t.bouncePerSpeed) * giantBoost + (this.combo - 1) * t.comboStep * (this.giant ? 1 : 0.4);
+    const step = this.boss ? t.comboStep * 1.25 : this.giant ? t.comboStep : t.comboStep * 0.4;
+    let v = (t.baseBounce + speed * t.bouncePerSpeed) * giantBoost + (this.combo - 1) * step;
     if (holdingJump) v += 60;
-    v = Math.min(v, t.maxBounce * (this.giant ? 1 : 0.8));
+    // The finale's Boss Trampoline can go much higher than any other.
+    v = Math.min(v, this.boss ? t.bossMaxBounce : t.maxBounce * (this.giant ? 1 : 0.8));
     hotdog.launch(v);
 
     this.matDip = 34;

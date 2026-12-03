@@ -116,10 +116,13 @@ export function drawDino(g, x, y, w, h, color, facing = 1) {
  * The hot dog hero. Returns a Container whose origin is at the feet (so squash looks right)
  * and handles for the parts that animate.
  */
-export function createHotDogView(scene, x, y, { scale = 1, ketchup = false } = {}) {
+export function createHotDogView(scene, x, y, { scale = 1, toppings = {} } = {}) {
   const root = scene.add.container(x, y);
   const body = scene.add.container(0, 0); // squash / tilt happens here
   root.add(body);
+
+  // golden glow behind (the Golden Trail topping)
+  const glow = scene.add.graphics();
 
   const legL = scene.add.graphics();
   const legR = scene.add.graphics();
@@ -155,17 +158,8 @@ export function createHotDogView(scene, x, y, { scale = 1, ketchup = false } = {
   g.arc(0, -76, 8, 0.25, Math.PI - 0.25);
   g.strokePath();
 
+  // toppings drawn on the sausage (between the bun lips)
   const sauce = scene.add.graphics();
-  const drawSauce = (on) => {
-    sauce.clear();
-    if (!on) return;
-    sauce.lineStyle(6, C.ketchup, 1);
-    sauce.beginPath();
-    sauce.moveTo(0, -60);
-    for (let i = 1; i <= 8; i++) sauce.lineTo(i % 2 ? 7 : -7, -60 + i * 6.5);
-    sauce.strokePath();
-  };
-  drawSauce(ketchup);
 
   // bun front lips
   const lips = scene.add.graphics();
@@ -185,10 +179,66 @@ export function createHotDogView(scene, x, y, { scale = 1, ketchup = false } = {
   eyes.fillCircle(10, -92, 10);
   const pupilL = scene.add.circle(-10, -92, 5, 0x111111);
   const pupilR = scene.add.circle(10, -92, 5, 0x111111);
+  const hat = scene.add.graphics();
 
-  body.add([legL, legR, g, sauce, lips, eyes, pupilL, pupilR]);
+  const setToppings = (t = {}) => {
+    drawToppings(sauce, hat, glow, t);
+  };
+  setToppings(toppings);
+
+  body.add([glow, legL, legR, g, sauce, lips, eyes, pupilL, pupilR, hat]);
   root.setScale(scale);
-  return { root, body, legL, legR, pupilL, pupilR, setKetchup: drawSauce };
+  return { root, body, legL, legR, pupilL, pupilR, setToppings };
+}
+
+function zigzag(g, color, x0, phase) {
+  g.lineStyle(6, color, 1);
+  g.beginPath();
+  g.moveTo(x0, -60);
+  for (let i = 1; i <= 8; i++) g.lineTo(x0 + ((i + phase) % 2 ? 7 : -7), -60 + i * 6.5);
+  g.strokePath();
+}
+
+/** Draw the toppings the hot dog is wearing. t = { ketchup: true, mustard: false, ... } */
+export function drawToppings(sauce, hat, glow, t) {
+  sauce.clear();
+  hat.clear();
+  glow.clear();
+  if (t.golden) {
+    glow.fillStyle(0xffd23f, 0.25);
+    glow.fillEllipse(0, -56, 96, 136);
+    glow.fillStyle(0xffe98a, 0.25);
+    glow.fillEllipse(0, -56, 76, 112);
+  }
+  if (t.ketchup) zigzag(sauce, C.ketchup, 0, 0);
+  if (t.mustard) zigzag(sauce, 0xffcf1f, 0, 1);
+  if (t.relish) {
+    sauce.fillStyle(0x3fa34d, 1);
+    for (const [x, y] of [[-6, -50], [5, -42], [-3, -32], [6, -24], [-6, -16], [2, -56]]) sauce.fillCircle(x, y, 3.4);
+  }
+  if (t.onions) {
+    sauce.fillStyle(0xfff8e6, 1);
+    for (const [x, y] of [[4, -54], [-6, -38], [5, -28], [-4, -20]]) sauce.fillRoundedRect(x - 3.5, y - 3.5, 7, 7, 2);
+  }
+  if (t.sprinkles) {
+    const cols = [0xff5d73, 0x3ec1ff, 0x5fe08a, 0xb47cff, 0xffffff, 0xffd23f];
+    const spots = [[-7, -58, 0.4], [4, -52, -0.6], [-3, -44, 1], [6, -36, 0.2], [-6, -30, -0.8], [2, -22, 0.7], [-2, -14, -0.2], [7, -18, 1.2]];
+    spots.forEach(([x, y, a], i) => {
+      sauce.lineStyle(3.5, cols[i % cols.length], 1);
+      sauce.lineBetween(x - Math.cos(a) * 4, y - Math.sin(a) * 4, x + Math.cos(a) * 4, y + Math.sin(a) * 4);
+    });
+  }
+  if (t.pickle) {
+    // a pickle hat, tipped to one side
+    hat.fillStyle(0x2f7d32, 1);
+    hat.fillEllipse(4, -112, 46, 20);
+    hat.fillStyle(0x56b34a, 1);
+    hat.fillEllipse(3, -114, 42, 16);
+    hat.fillStyle(0x8fd47a, 1);
+    for (const x of [-12, -2, 8, 17]) hat.fillCircle(x, -117, 2.5);
+    hat.fillStyle(0x2f7d32, 1);
+    hat.fillRect(-4, -126, 5, 6);
+  }
 }
 
 /** Make little textures used by sprites and particles. Called once in Boot. */

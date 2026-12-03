@@ -30,7 +30,13 @@ test('every room is set up properly', () => {
     const r = ROOMS[id];
     assert.equal(r.id, id);
     assert.ok(r.gate && r.gate.minSpeed === CFG.gates[id], `${id} gate uses CFG.gates`);
-    assert.ok(r.exit.x > r.gate.x, `${id}: exit is past the gate`);
+    if (r.gate.roof) {
+      // the finale: out through the roof hatch, right above the Boss Trampoline
+      assert.ok(r.exit.roof && r.exit.y === r.gate.y, `${id}: roof exit sits above the roof`);
+      assert.ok(r.trampolines.some((t) => t.boss && t.x < r.gate.x && t.x + t.w > r.gate.x), `${id}: Boss Trampoline under the hatch`);
+    } else {
+      assert.ok(r.exit.x > r.gate.x, `${id}: exit is past the gate`);
+    }
     assert.ok(r.trampolines.length >= 1, `${id}: has a Power-Up Trampoline`);
     assert.ok(r.doors.length >= 1, `${id}: has a math door`);
     const ids = r.doors.map((d) => d.id);

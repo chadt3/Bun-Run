@@ -165,3 +165,12 @@ export class Exit {
     scene.physics.add.existing(this.zone, true);
   }
 }
+
+/** The finale's exit: up through the roof into the sky. */
+export class RoofExit {
+  constructor(scene, def, width) {
+    this.x = def.x;
+    this.zone = scene.add.zone(width / 2, def.y / 2, width, def.y);
+    scene.physics.add.existing(this.zone, true);
+  }
+}

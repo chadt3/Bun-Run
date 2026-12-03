@@ -9,6 +9,7 @@ import { RoomScene } from './scenes/Room.js';
 import { UIScene } from './scenes/UI.js';
 import { MathDoorScene } from './scenes/MathDoor.js';
 import { RewardScene } from './scenes/Reward.js';
+import { ToppingsScene } from './scenes/Toppings.js';
 
 CFG.width = chooseGameWidth();
 
@@ -29,7 +30,7 @@ const game = new Phaser.Game({
   input: { activePointers: 4 },
   disableContextMenu: true,
   // Scene order = drawing order: UI draws over the room, MathDoor over both.
-  scene: [BootScene, TitleScene, MapScene, RoomScene, UIScene, MathDoorScene, RewardScene],
+  scene: [BootScene, TitleScene, MapScene, RoomScene, UIScene, MathDoorScene, RewardScene, ToppingsScene],
 });
 
 installKeyboard();
