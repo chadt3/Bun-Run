@@ -19,8 +19,10 @@ export class MathDoorScene extends Phaser.Scene {
   init(data) {
     this.profileId = data.profileId;
     this.onDone = data.onDone;
+    // Phaser re-uses this scene object for every door, so everything must be reset here.
     this.wrong = 0;
     this.locked = false;
+    this.finishing = false;
   }
 
   /**
